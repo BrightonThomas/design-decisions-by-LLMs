@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dx-trajectory-mcp"
+version = "0.1.0"
+description = "Evidence-linked design-decision analysis for saved coding-agent trajectories."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{name = "Brighton Thomas"}]
+dependencies = ["mcp>=1.26,<2"]
+
+[project.scripts]
+dx-mcp = "dx_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dx_mcp = ["codebook.md"]

@@ -36,7 +36,6 @@ DEFAULT_OUTPUT = DEFAULT_BUILD_DIR / "terminalbench_metadata.jsonl"
 DEFAULT_SUMMARY = DEFAULT_BUILD_DIR / "terminalbench_metadata_summary.json"
 
 NORMALIZED_SOURCES = (
-    ("tbench", "terminal_bench_2_0", DEMO_ROOT / "data" / "normalized" / "tbench.jsonl"),
     ("tbench21", "terminal_bench_2_1", DEMO_ROOT / "data" / "normalized" / "tbench21.jsonl"),
 )
 

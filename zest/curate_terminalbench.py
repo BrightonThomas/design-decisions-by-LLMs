@@ -1,7 +1,6 @@
-"""Build the final, analysis-ready Terminal-Bench datasets.
+"""Build the final, analysis-ready Terminal-Bench 2.1 dataset.
 
-Policies:
-* Terminal-Bench 2.0 keeps only usable trajectories with a known outcome.
+Policy:
 * Terminal-Bench 2.1 keeps every local trajectory, adds only downloaded-only
   trajectories whose actual JSON body is available, and exposes
   ``resolved_available`` for missing outcomes.
@@ -19,24 +18,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
 
-from .augment_tbench20 import (
-    DEFAULT_DEAD as TB20_BUILD_DEAD,
-    DEFAULT_EXTERNAL_CSV as TB20_EXTERNAL_CSV,
-    DEFAULT_EXTERNAL_TRAJECTORIES as TB20_EXTERNAL_TRAJECTORIES,
-    DEFAULT_LOCAL as TB20_LOCAL,
-    DEFAULT_SUMMARY as TB20_BUILD_SUMMARY,
-    _external_metadata,
-    _safe_external_path,
-    build_augmented,
-)
-from .enrich_terminalbench_metadata import _parse_external_resolved, _trial_id
+from .enrich_terminalbench_metadata import _parse_external_resolved, _parse_number, _trial_id
 from .parse import atif_trajectory, is_atif
 
 
 DEMO_ROOT = Path(__file__).resolve().parents[1]
 THESIS_ROOT = DEMO_ROOT.parent
 
-TB20_AUGMENTED = DEMO_ROOT / "data" / "curated" / ".build" / "tbench2.0_augmented.jsonl"
 TB21_NORMALIZED = DEMO_ROOT / "data" / "normalized" / "tbench21.jsonl"
 EXTERNAL_CSV = (
     THESIS_ROOT
@@ -54,10 +42,47 @@ TB21_EXTERNAL_TRAJECTORIES = (
     / "terminal_bench_2_1"
 )
 CURATED_ROOT = DEMO_ROOT / "data" / "curated"
-TB20_OUTPUT = CURATED_ROOT / "terminal_bench_2_0" / "trajectories.jsonl"
-TB20_SUMMARY = CURATED_ROOT / "terminal_bench_2_0" / "summary.json"
 TB21_OUTPUT = CURATED_ROOT / "terminal_bench_2_1" / "trajectories.jsonl"
 TB21_SUMMARY = CURATED_ROOT / "terminal_bench_2_1" / "summary.json"
+
+
+def _external_metadata(row: dict[str, str]) -> dict[str, Any]:
+    """Keep analysis-relevant metadata without copying long text fields."""
+    return {
+        "reward": _parse_number(row.get("reward")),
+        "reward_outcome": (row.get("reward_outcome") or "").strip() or None,
+        "difficulty": (row.get("difficulty") or "").strip() or None,
+        "task_name": (row.get("task_name") or "").strip() or None,
+        "task_slug": (row.get("task_slug") or "").strip() or None,
+        "terminal_bench_task_name": (row.get("terminal_bench_task_name") or "").strip() or None,
+        "category": (row.get("category") or "").strip() or None,
+        "tags": (row.get("tags") or "").strip() or None,
+        "prompt_tokens": _parse_number(row.get("prompt_tokens")),
+        "completion_tokens": _parse_number(row.get("completion_tokens")),
+        "total_tokens": _parse_number(row.get("total_tokens")),
+        "cost_usd": _parse_number(row.get("cost_usd")),
+        "duration_seconds": _parse_number(row.get("duration_seconds")),
+        "step_count": _parse_number(row.get("step_count")),
+        "tool_call_count": _parse_number(row.get("tool_call_count")),
+        "command_count": _parse_number(row.get("command_count")),
+        "scaffold": (row.get("scaffold") or "").strip() or None,
+        "model_name": (row.get("model_name") or "").strip() or None,
+        "agent_version": (row.get("agent_version") or "").strip() or None,
+        "original_format": (row.get("original_format") or "").strip() or None,
+        "rel_path": (row.get("rel_path") or "").strip() or None,
+    }
+
+
+def _safe_external_path(base: Path, rel_path: str | None) -> Path | None:
+    if not rel_path:
+        return None
+    base_resolved = base.resolve()
+    candidate = (base / Path(rel_path)).resolve()
+    try:
+        candidate.relative_to(base_resolved)
+    except ValueError:
+        return None
+    return candidate
 
 
 def _iter_jsonl(path: Path) -> Iterable[tuple[int, dict[str, Any]]]:
@@ -103,50 +128,6 @@ def _load_external_tb21(path: Path) -> tuple[dict[str, dict[str, Any]], Counter[
                 "metadata": _external_metadata(raw),
             }
     return rows, counts
-
-
-def curate_tb20(input_path: Path, output_path: Path, summary_path: Path) -> dict[str, Any]:
-    counts: Counter[str] = Counter()
-    seen: set[str] = set()
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output_path.with_suffix(output_path.suffix + ".tmp")
-
-    with temporary.open("w", encoding="utf-8", newline="\n") as output:
-        for _, trajectory in _iter_jsonl(input_path):
-            counts["input_rows"] += 1
-            resolved = trajectory.get("resolved")
-            if resolved is None:
-                counts["removed_missing_resolved"] += 1
-                continue
-            if resolved not in (True, False):
-                counts["removed_invalid_resolved"] += 1
-                continue
-            if not trajectory.get("steps"):
-                counts["removed_no_usable_steps"] += 1
-                continue
-
-            record_id = trajectory.get("id")
-            if not record_id or record_id in seen:
-                counts["removed_invalid_or_duplicate_id"] += 1
-                continue
-            seen.add(record_id)
-            trajectory["resolved_available"] = True
-            trajectory["trajectory_available"] = True
-            counts["resolved_true" if resolved else "resolved_false"] += 1
-            counts["output_rows"] += 1
-            output.write(json.dumps(trajectory, ensure_ascii=False, separators=(",", ":")) + "\n")
-
-    os.replace(temporary, output_path)
-    summary = {
-        "format_version": 1,
-        "benchmark": "terminal_bench_2_0",
-        "policy": "Keep only usable trajectories with resolved True or False.",
-        "input": str(input_path),
-        "output": str(output_path),
-        "counts": dict(sorted(counts.items())),
-    }
-    _atomic_json(summary_path, summary)
-    return summary
 
 
 def _tb21_record(
@@ -312,7 +293,6 @@ def curate_tb21(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tb20-input", type=Path, default=TB20_AUGMENTED)
     parser.add_argument("--tb21-local", type=Path, default=TB21_NORMALIZED)
     parser.add_argument("--external-csv", type=Path, default=EXTERNAL_CSV)
     parser.add_argument(
@@ -323,46 +303,16 @@ def main() -> None:
     parser.add_argument("--curated-root", type=Path, default=CURATED_ROOT)
     args = parser.parse_args()
 
-    tb20_dir = args.curated_root / "terminal_bench_2_0"
     tb21_dir = args.curated_root / "terminal_bench_2_1"
-    tb20_input = args.tb20_input
-    generated_intermediate = False
-    build_dir = args.curated_root / ".build"
-    if not tb20_input.exists():
-        # Rebuild the intermediate only when needed, then remove it below.
-        build_dir.mkdir(parents=True, exist_ok=True)
-        tb20_input = build_dir / "tbench2.0_augmented.jsonl"
-        build_augmented(
-            TB20_LOCAL,
-            TB20_EXTERNAL_CSV,
-            TB20_EXTERNAL_TRAJECTORIES,
-            tb20_input,
-            build_dir / TB20_BUILD_DEAD.name,
-            build_dir / TB20_BUILD_SUMMARY.name,
-        )
-        generated_intermediate = True
-
-    try:
-        result = {
-            "terminal_bench_2_0": curate_tb20(
-                tb20_input,
-                tb20_dir / "trajectories.jsonl",
-                tb20_dir / "summary.json",
-            ),
-            "terminal_bench_2_1": curate_tb21(
-                args.tb21_local,
-                args.external_csv,
-                args.tb21_external_trajectories,
-                tb21_dir / "trajectories.jsonl",
-                tb21_dir / "summary.json",
-            ),
-        }
-    finally:
-        if generated_intermediate:
-            for path in build_dir.iterdir():
-                if path.is_file():
-                    path.unlink()
-            build_dir.rmdir()
+    result = {
+        "terminal_bench_2_1": curate_tb21(
+            args.tb21_local,
+            args.external_csv,
+            args.tb21_external_trajectories,
+            tb21_dir / "trajectories.jsonl",
+            tb21_dir / "summary.json",
+        ),
+    }
     print(json.dumps(result, indent=2))
 
 

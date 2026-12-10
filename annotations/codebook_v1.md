@@ -1,9 +1,9 @@
-# Design-Decision Codebook v1
+# Decision Codebook v1
 
-## Design decision
+## Decision
 
-A **design decision** is an observable choice between plausible approaches that
-affects how a task is investigated or solved, how the solution is structured or
+A **decision** is an observable choice between plausible approaches that affects
+how a task is investigated or solved, how the solution is structured or
 implemented, or how its correctness, performance, or completion is assessed.
 
 The choice must be supported by the recorded text, actions, or code. Alternatives
@@ -15,24 +15,29 @@ trajectory does not support.
 ## Decision visibility
 
 - **Explicit:** The agent clearly states the particular choice in its own
-  explanation, for example, "I will use dynamic programming."
-- **Contextual:** The choice is supported by the agent's code or actions but is
+  explanation (for example, "I will use dynamic programming.").
+- **Contextual:** The choice is supported by the agent's code or actions or from bash commands, but is
   not clearly stated in its explanation.
 
 Visibility describes how the choice is expressed, not whether its reason is
-explained. Use only these two values for supported design decisions.
+explained. Use only these two values for supported decisions.
 
 
 ## Annotation fields
 
-- **Design decision:** A brief description of the particular choice made.
-- **Design label:** A concise, descriptive name for that choice.
-- **Taxonomy category:** The best-fitting category, D1–D8.
-- **Visibility:** Explicit or Contextual.
+Write annotations into columns J–L of the spreadsheet:
+
+- **Decision details (col J):** A short one-line description of what the agent
+  decided to do, naming the relevant function, method, command, or package used
+  when applicable.
+- **Taxonomy category (col K):** The best-fitting category, D1–D8.
+- **Visibility (col L):** `Explicit` or `Contextual`.
 
 If several distinct decisions occur in one spreadsheet row, place each decision
-on a separate line within the existing cells. Keep the decision, label, category,
-and visibility lines aligned so that each line refers to the same decision.
+on a separate line within the existing cells. Keep the decision details,
+category, and visibility lines aligned so that each line refers to the same
+decision.
+
 
 ## Taxonomy
 
@@ -49,7 +54,7 @@ the slowdown before deciding what to optimize.
 
 ### D2 — Algorithm or optimization strategy
 
-**Definition:** Choosing the computational, mathematical, or search method used
+**Definition:** Choosing an algorithm, computational, mathematical, or optimization method used
 to solve the problem.
 
 **Example:** Use dynamic programming rather than exhaustive enumeration to
@@ -65,29 +70,26 @@ rather than placing all logic in one function.
 
 ### D4 — Parameter or configuration choice
 
-**Definition:** Selecting a value, threshold, range, or operational setting while
-keeping the main approach unchanged.
+**Definition:** Selecting a hyper parameter, value, threshold, range, or operational setting.
 
 **Example:** Compare several batch sizes and select one that fits the memory
 limit while maintaining throughput.
 
-### D5 — Implementation or computational-efficiency choice
+### D5 — Implementation choice
 
 **Definition:** Choosing how to implement an established approach, including
-libraries, tools, caching, precomputation, or memory management, without changing
-the underlying solving method.
+libraries, tools, caching, precomputation, or memory management.
 
 **Example:** Precompute prefix sums so a dynamic-programming solver can calculate
 candidate-batch totals without repeatedly scanning the same requests.
 
 ### D6 — Recovery or strategy revision
 
-**Definition:** Changing the approach in response to an error, failed requirement,
-poor result, or newly discovered obstacle. Use this category when the record
-connects the revision to that triggering result.
+**Definition:** Revising, restoring, or changing an earlier plan or approach
+after realizing it does not work (due to an error, failed check, or obstacle).
 
-**Example:** Replace a regex-based parser after a failing test shows that it
-cannot handle nested expressions.
+**Example:** Revert a broken change and switch from a regex parser to a
+recursive-descent parser after tests fail.
 
 ### D7 — Verification choice
 
@@ -116,13 +118,19 @@ required constraints and the selected validation checks pass.
    only. Apply the same codebook without carrying over another trajectory's
    solution or annotations.
 3. **Identify trajectories by Trial ID.** Each trajectory has a unique Trial ID.
-4. **Annotate agent-made choices not directly specified in the task.** If the
-   agent simply executes an approach directly specified in the task description,
-   do not annotate that execution as a design decision. Annotate supported choices
-   the agent makes that are not directly specified, including choices about the
-   approach, parameters, or implementation. Do not apply a size or importance
-   threshold to those choices.
-5. **Allow multiple decisions within a step.** One step may contain several
-   decisions. Do not annotate an exact repetition of the same design decision
-   again. Leave cells empty where no decision is supported, and do not force an
+4. **Only annotate steps with a relevant agent-made decision; otherwise leave
+   them empty.** If the agent simply executes an approach directly specified in
+   the task description, runs a routine command, or has no clear relevant
+   decision in that step, leave the annotation cells empty. Do not force an
    annotation when a decision is unclear.
+5. **Annotate the first instance; do not repeat consecutive follow-ups.** When an
+   agent decides on an approach and follows up across consecutive steps (such as
+   stating a choice and then implementing it, or repeating the same check or
+   investigation back-to-back), annotate only the **first** step where that
+   decision is made or executed. Do not annotate consecutive follow-up steps of
+   the same decision again. However, if the agent returns to that category or
+   decision later **after another distinct decision occurs in between** (for
+   example, verifying again after revising the code, or diagnosing again after a
+   new failure), annotate that later occurrence as a new decision.
+6. **Allow multiple distinct decisions within a step.** One step may contain
+   several distinct decisions, placed on aligned separate lines.

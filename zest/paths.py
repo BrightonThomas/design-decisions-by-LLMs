@@ -14,19 +14,16 @@ RAW_DIR = DATA_DIR / "raw"
 NORMALIZED_DIR = DATA_DIR / "normalized"
 CURATED_DIR = DATA_DIR / "curated"
 
-RAW_TBENCH20 = RAW_DIR / "tbench2.0"
 RAW_TBENCH21 = RAW_DIR / "tbench2.1"
 
-CURATED_TBENCH20 = CURATED_DIR / "terminal_bench_2_0" / "trajectories.jsonl"
 CURATED_TBENCH21 = CURATED_DIR / "terminal_bench_2_1" / "trajectories.jsonl"
 CURATED_TERMINAL_BENCH = {
-    "tbench": CURATED_TBENCH20,
     "tbench21": CURATED_TBENCH21,
 }
 
 
 def ensure_dirs() -> None:
-    for d in (NORMALIZED_DIR, RAW_TBENCH20, RAW_TBENCH21):
+    for d in (NORMALIZED_DIR, RAW_TBENCH21):
         d.mkdir(parents=True, exist_ok=True)
 
 

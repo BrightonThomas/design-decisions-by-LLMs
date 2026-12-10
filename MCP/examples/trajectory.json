@@ -1,0 +1,32 @@
+{
+  "session_id": "example-deduplicate",
+  "task_description": "Implement unique_names(names), preserving the order of first occurrences, and verify the result.",
+  "harness": "synthetic example",
+  "model": "not a real benchmark run",
+  "steps": [
+    {
+      "step": 1,
+      "thought": "I will track seen names in a set and append only first occurrences to an ordered list.",
+      "action": "",
+      "observation": ""
+    },
+    {
+      "step": 2,
+      "thought": "",
+      "action": "def unique_names(names):\n    seen = set()\n    result = []\n    for name in names:\n        if name not in seen:\n            seen.add(name)\n            result.append(name)\n    return result",
+      "observation": "Implementation saved."
+    },
+    {
+      "step": 3,
+      "thought": "I will test duplicate preservation, an empty input, and a list with no duplicates.",
+      "action": "assert unique_names(['a', 'b', 'a']) == ['a', 'b']\nassert unique_names([]) == []\nassert unique_names(['x', 'y']) == ['x', 'y']",
+      "observation": "All three assertions passed."
+    },
+    {
+      "step": 4,
+      "thought": "The tests passed; I am handing back the completed implementation.",
+      "action": "",
+      "observation": ""
+    }
+  ]
+}

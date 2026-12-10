@@ -7,7 +7,7 @@
     "servers": {
       "dx": {
         "type": "local",
-        "command": ["uv", "run", "--no-sync", "python", "-m", "zest.opencode_dx.mcp_server"],
+        "command": ["python", "-B", "-u", "-c", "{file:.opencode/start-dx-mcp.py}"],
         "cwd": ".",
         "codemode": false
       }

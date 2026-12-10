@@ -5,7 +5,7 @@ design-decision points.
 
 Usage:
     python -m zest.viewer data/curated/terminal_bench_2_1/trajectories.jsonl --list
-    python -m zest.viewer data/curated/terminal_bench_2_0/trajectories.jsonl --index 0
+    python -m zest.viewer data/curated/terminal_bench_2_1/trajectories.jsonl --index 0
 
 Keys at the prompt:  t = next trajectory, q = quit.
 """

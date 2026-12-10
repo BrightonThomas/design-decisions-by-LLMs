@@ -1,26 +1,99 @@
-"""Normalize TerminalBench downloads into the unified trajectory schema.
+"""Normalize Terminal-Bench 2.1 downloads into the unified trajectory schema.
 
-TerminalBench 2.0 and 2.1 use the Agent Trajectory Interchange Format
-(ATIF). Unrecognized or malformed records are reported and skipped so a
-single bad trajectory does not interrupt corpus processing.
+Terminal-Bench 2.1 uses the Agent Trajectory Interchange Format (ATIF).
+Unrecognized or malformed records are reported and skipped so a single bad
+trajectory does not interrupt corpus processing.
 
 Usage:
-    python -m zest.parse --source tbench
     python -m zest.parse --source tbench21
-    python -m zest.parse --source all
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
-from .paths import NORMALIZED_DIR, RAW_TBENCH20, RAW_TBENCH21, ensure_dirs
+from .paths import NORMALIZED_DIR, RAW_TBENCH21, ensure_dirs
 from .schema import Step, Trajectory, write_jsonl
 
 MAX_FIELD_CHARS = 20_000  # keep pathological observations from bloating the corpus
+
+# Synthetic wrapper messages emitted by some harnesses on tool-call steps.
+_BOILERPLATE_MSG_RE = re.compile(
+    r"^(?:\(tool use\)|Executed\s+\S+\s+\S+)$",
+    re.IGNORECASE,
+)
+
+# Low-level tool execution plumbing keys that carry no design-decision signal.
+_IGNORED_ARG_KEYS = frozenset(
+    {
+        "description",
+        "yield_time_ms",
+        "max_output_tokens",
+        "session_id",
+        "duration",
+        "timeout",
+        "timeoutBehavior",
+        "hardTimeout",
+        "toolCallId",
+        "conversationId",
+        "fileOutputThresholdBytes",
+        "skipApproval",
+        "isBackground",
+        "is_background",
+        "run_in_background",
+        "dangerouslyDisableSandbox",
+        "hasInputRedirect",
+        "hasOutputRedirect",
+        "parsingResult",
+        "simpleCommands",
+        "replace_all",
+        "allow_multiple",
+        "expected_replacements",
+        "headLimit",
+        "offset",
+        "limit",
+        "start_line",
+        "end_line",
+        "caseInsensitive",
+        "multiline",
+        "action_type",
+        "cell_id",
+        "max_tokens",
+        "max_results",
+        "wait_for_previous",
+        "closeStdin",
+        "workdir",
+        "workingDirectory",
+    }
+)
+
+# Natural-language planning/topic keys routed into `thought`.
+_THOUGHT_ARG_KEYS = (
+    "description",
+    "title",
+    "strategic_intent",
+    "summary",
+    "instruction",
+    "plan",
+    "todos",
+)
+
+# Direct command/code payload keys formatted cleanly as `<fn> <payload>`.
+_PRIMARY_COMMAND_KEYS = (
+    "command",
+    "cmd",
+    "keystrokes",
+    "input",
+    "chars",
+    "patch",
+    "code",
+)
+
+_PATH_KEYS = ("file_path", "path", "dir_path", "target_file", "filename", "file")
 
 
 def _clip(text) -> str | None:
@@ -30,6 +103,124 @@ def _clip(text) -> str | None:
     if len(s) > MAX_FIELD_CHARS:
         return s[:MAX_FIELD_CHARS] + f"\n...[clipped {len(s) - MAX_FIELD_CHARS} chars]"
     return s
+
+
+def _clean_agent_message(message) -> str | None:
+    """Return user-facing agent prose, filtering out synthetic tool-use wrappers."""
+    if not isinstance(message, str):
+        return None
+    stripped = message.strip()
+    if not stripped or _BOILERPLATE_MSG_RE.match(stripped):
+        return None
+    return stripped
+
+
+def _is_env_context_prompt(message) -> bool:
+    """Detect wrapper user turns (e.g. Codex <environment_context>) that precede the task prompt."""
+    if not isinstance(message, str):
+        return False
+    stripped = message.strip()
+    if not stripped:
+        return True
+    if stripped.startswith("<environment_context>") and stripped.endswith("</environment_context>"):
+        return True
+    if stripped.startswith("<environment_context>") and len(stripped) < 500:
+        return True
+    return False
+
+
+def _format_value(value) -> str:
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _extract_arg_thought(args: dict) -> str | None:
+    """Extract natural-language planning/intent fields from tool arguments."""
+    parts: list[str] = []
+    for key in _THOUGHT_ARG_KEYS:
+        val = args.get(key)
+        if val in (None, "", [], {}):
+            continue
+        text = _format_value(val).strip()
+        if not text:
+            continue
+        if key == "description":
+            parts.append(text)
+        else:
+            parts.append(f"{key}: {text}")
+    return "\n".join(parts) if parts else None
+
+
+def _combine_thought(*parts: str | None) -> str | None:
+    cleaned: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        text = part.strip()
+        if not text:
+            continue
+        if any(text == existing or text in existing for existing in cleaned):
+            continue
+        cleaned.append(text)
+    return _clip("\n".join(cleaned)) if cleaned else None
+
+
+def _format_tool_action(fn: str, args: dict) -> str | None:
+    """Format a tool call into a readable action string without dropping core payloads."""
+    fn_clean = fn.strip()
+    if not isinstance(args, dict) or not args:
+        return _clip(fn_clean) if fn_clean else None
+
+    # 1. Direct command / keystrokes / input / patch / code tools.
+    for key in _PRIMARY_COMMAND_KEYS:
+        val = args.get(key)
+        if isinstance(val, str) and val.strip():
+            payload = val.rstrip("\n") if key == "keystrokes" else val
+            return _clip(f"{fn_clean} {payload}".strip())
+
+    # 2. File write / edit / read / search tools.
+    path_val = next((args[k] for k in _PATH_KEYS if isinstance(args.get(k), str) and args[k].strip()), None)
+    content = args.get("content") if isinstance(args.get("content"), str) and args["content"] else None
+    old_str = args.get("old_string") if isinstance(args.get("old_string"), str) else None
+    new_str = args.get("new_string") if isinstance(args.get("new_string"), str) else None
+
+    if path_val is not None or content is not None or new_str is not None:
+        header = f"{fn_clean} {path_val}".strip() if path_val else fn_clean
+        sections = [header] if header else []
+        if content is not None:
+            sections.append(content)
+        elif old_str is not None or new_str is not None:
+            if old_str:
+                sections.append(f"--- old\n{old_str}")
+            if new_str is not None:
+                sections.append(f"+++ new\n{new_str}")
+        # Preserve any additional non-metadata search/filter args (e.g., pattern, glob).
+        used = set(_PATH_KEYS) | {"content", "old_string", "new_string"} | _IGNORED_ARG_KEYS | set(_THOUGHT_ARG_KEYS)
+        extras = [
+            f"{k}={_format_value(v)}"
+            for k, v in args.items()
+            if k not in used and v not in (None, "", False, [], {})
+        ]
+        if extras:
+            sections.append(" ".join(extras))
+        return _clip("\n".join(sections)) if sections else None
+
+    # 3. Remaining non-metadata, non-thought arguments (e.g. query, pattern, url).
+    skip = _IGNORED_ARG_KEYS | set(_THOUGHT_ARG_KEYS)
+    remaining = {
+        k: v
+        for k, v in args.items()
+        if k not in skip and v not in (None, "", False, [], {})
+    }
+    if remaining:
+        if len(remaining) == 1:
+            only_val = _format_value(next(iter(remaining.values())))
+            return _clip(f"{fn_clean} {only_val}".strip())
+        formatted = " ".join(f"{k}={_format_value(v)}" for k, v in remaining.items())
+        return _clip(f"{fn_clean} {formatted}".strip())
+
+    return _clip(fn_clean) if fn_clean else None
 
 
 # ------------------------------------------------------- ATIF (Terminal-Bench)
@@ -61,22 +252,31 @@ def _parse_ts(ts) -> datetime | None:
         return None
 
 
-def atif_trajectory(obj: dict, fallback_id: str, source: str = "tbench") -> Trajectory | None:
+def atif_trajectory(obj: dict, fallback_id: str, source: str = "tbench21") -> Trajectory | None:
     """Normalize one ATIF document into a unified Trajectory.
 
-    - system step  -> meta['system_prompt'] (once), not a decision step
-    - first user   -> meta['task_prompt'] (context), not a decision step
-    - agent message (plain text) -> Step(thought=message)
-    - agent tool_calls -> one Step per call: thought=arguments.description,
-      action=function_name + command, observation=nested results content
+    Preserves the native ATIF turn structure (1 raw ATIF agent step = 1 Step)
+    and retains the original ATIF ``step_id`` as ``Step.index``:
 
-    Every raw step (system/user/agent alike) carries an ATIF `timestamp`.
-    Step.timestamp preserves the raw value per emitted Step (when one raw
-    step produces several Steps, e.g. multiple tool_calls, they share it --
-    ATIF timestamps a turn, not an individual tool call). Trajectory-level
-    `duration_seconds` is the span between the earliest and latest parseable
-    timestamp across ALL raw steps (including system/user), so it reflects
-    the true wall-clock length of the whole run, not just the agent's turns.
+    - system step  -> meta['system_prompt'] (once), not an agent step
+    - user steps   -> first non-wrapper user turn -> meta['task_prompt']
+      (wrapper turns like Codex <environment_context> go to meta['environment_context'])
+    - agent step   -> one Step keeping the raw ATIF ``step_id``:
+      * thought = user-facing raw['message'] (excluding synthetic tool wrappers)
+        combined with any natural-language tool fields (description, plan, title,
+        summary, strategic_intent, etc.) from that turn's tool calls
+      * action  = formatted tool call(s) from that turn (numbered when a turn
+        contains multiple tool calls)
+      * observation = nested results content for that turn
+
+    Provider-specific ``reasoning_content`` (internal chain-of-thought exposed by
+    only a subset of models) is intentionally excluded to keep trace visibility
+    comparable across models.
+
+    Every raw step (system/user/agent alike) carries an ATIF ``timestamp``.
+    Trajectory-level ``duration_seconds`` is the span between the earliest and
+    latest parseable timestamp across ALL raw steps (including system/user), so
+    it reflects the true wall-clock length of the whole run.
     """
     raw_steps = obj.get("steps")
     if not isinstance(raw_steps, list):
@@ -91,7 +291,7 @@ def atif_trajectory(obj: dict, fallback_id: str, source: str = "tbench") -> Traj
 
     steps: list[Step] = []
     all_ts: list[datetime] = []
-    for raw in raw_steps:
+    for raw_pos, raw in enumerate(raw_steps):
         if not isinstance(raw, dict):
             continue
         step_source = raw.get("source")
@@ -106,32 +306,69 @@ def atif_trajectory(obj: dict, fallback_id: str, source: str = "tbench") -> Traj
             meta.setdefault("system_prompt", _clip(message))
             continue
         if step_source == "user":
-            # first user turn is the task; keep only the first as context
-            meta.setdefault("task_prompt", _clip(message))
+            # Skip wrapper turns (e.g. Codex <environment_context>) so the real
+            # task instruction becomes task_prompt; keep wrapper in meta.
+            if _is_env_context_prompt(message):
+                if isinstance(message, str) and message.strip():
+                    meta.setdefault("environment_context", _clip(message))
+            else:
+                meta.setdefault("task_prompt", _clip(message))
             continue
 
-        # agent step
-        if tool_calls:
-            # observation is at the step level; attach it to the last tool_call
-            # step so the action->observation pairing is preserved.
-            step_obs = _atif_observation(raw)
-            for j, tc in enumerate(tc for tc in tool_calls if isinstance(tc, dict)):
+        # Agent step: keep 1 raw ATIF turn = 1 Step with original ATIF step_id.
+        raw_sid = raw.get("step_id")
+        step_index = raw_sid if (type(raw_sid) is int and raw_sid >= 0) else raw_pos
+        if steps and step_index <= steps[-1].index:
+            step_index = steps[-1].index + 1
+
+        clean_msg = _clean_agent_message(message)
+        valid_tcs = [tc for tc in tool_calls if isinstance(tc, dict)]
+        step_obs = _atif_observation(raw)
+
+        if valid_tcs:
+            thought_parts: list[str | None] = [clean_msg]
+            action_parts: list[str] = []
+            for tc in valid_tcs:
                 args = tc.get("arguments") or {}
+                if not isinstance(args, dict):
+                    args = {}
                 fn = tc.get("function_name") or ""
-                command = args.get("command") or args.get("input") or ""
-                action = _clip(f"{fn} {command}".strip()) if (fn or command) else None
-                is_last = j == len(tool_calls) - 1
-                steps.append(
-                    Step(
-                        index=len(steps),
-                        thought=_clip(args.get("description")),
-                        action=action,
-                        observation=step_obs if is_last else None,
-                        timestamp=ts,
-                    )
+                thought_parts.append(_extract_arg_thought(args))
+                act = _format_tool_action(fn, args)
+                if act:
+                    action_parts.append(act)
+
+            thought = _combine_thought(*thought_parts)
+            if len(action_parts) == 1:
+                action = _clip(action_parts[0])
+            elif action_parts:
+                action = _clip(
+                    "\n\n".join(f"[{k}] {part}" for k, part in enumerate(action_parts, 1))
                 )
-        elif message and message != "(tool use)":
-            steps.append(Step(index=len(steps), thought=_clip(message), timestamp=ts))
+            else:
+                action = None
+
+            steps.append(
+                Step(
+                    index=step_index,
+                    thought=thought,
+                    action=action,
+                    observation=step_obs,
+                    timestamp=ts,
+                )
+            )
+        elif clean_msg or step_obs:
+            steps.append(
+                Step(
+                    index=step_index,
+                    thought=_clip(clean_msg),
+                    observation=step_obs,
+                    timestamp=ts,
+                )
+            )
+
+    if "task_prompt" not in meta and "environment_context" in meta:
+        meta["task_prompt"] = meta["environment_context"]
 
     if not steps:
         return None
@@ -153,75 +390,6 @@ def atif_trajectory(obj: dict, fallback_id: str, source: str = "tbench") -> Traj
 
 
 # ------------------------------------------------------------------- sources
-
-
-def parse_tbench() -> list[Trajectory]:
-    """Parse Terminal-Bench trajectories downloaded from the tbench.ai
-    leaderboard into data/raw/tbench2.0/. Files are ATIF-v1.6 JSON, saved
-    with a '-traj.json' name; non-ATIF files are skipped and logged.
-    Applies the `_task_map.json` map (run uuid -> task checksum) to set
-    `task_id` -- the checksum is the real, cross-agent-stable task
-    identifier; the ATIF document's own `session_id` field (the fallback
-    when a uuid isn't in the map) is an unrelated per-run value that never
-    matches across agents. Also applies `_rewards.json` (run uuid -> reward)
-    to set `resolved` -- scraped from each task page's embedded trial data
-    by tbench20_web.runs_for_submission; the ATIF document itself carries no
-    pass/fail field, same as tbench21."""
-    out, skipped = [], []
-    if not RAW_TBENCH20.exists():
-        _report("tbench", out, skipped)
-        return out
-
-    task_map = {}
-    task_map_file = RAW_TBENCH20 / "_task_map.json"
-    if task_map_file.exists():
-        try:
-            task_map = json.loads(task_map_file.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            pass
-
-    rewards = {}
-    rewards_file = RAW_TBENCH20 / "_rewards.json"
-    if rewards_file.exists():
-        try:
-            rewards = json.loads(rewards_file.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            pass
-
-    files = sorted(
-        f for f in RAW_TBENCH20.rglob("*")
-        if f.is_file() and f.suffix in (".json", ".jsonl")
-        and f.stem.endswith("-traj") and ".cache" not in f.parts
-    )
-    for f in files:
-        try:
-            text = f.read_text(encoding="utf-8", errors="replace")
-            objs = (
-                [json.loads(line) for line in text.splitlines() if line.strip()]
-                if f.suffix == ".jsonl"
-                else [json.loads(text)]
-            )
-        except json.JSONDecodeError:
-            skipped.append(f.name)
-            continue
-        uuid = f.stem.replace("-traj", "")
-        for i, obj in enumerate(objs):
-            if not is_atif(obj):
-                skipped.append(f"{f.name}[{i}] (not ATIF)")
-                continue
-            traj = atif_trajectory(obj, fallback_id=f.stem)
-            if traj is None:
-                skipped.append(f"{f.name}[{i}] (ATIF, no usable steps)")
-                continue
-            if uuid in task_map:
-                traj.task_id = task_map[uuid]
-            if uuid in rewards:
-                traj.resolved = rewards[uuid] >= 1
-                traj.meta["reward"] = rewards[uuid]
-            traj.meta["file"] = f.name
-            out.append(traj)
-    _report("tbench", out, skipped)
-    return out
 
 
 def parse_tbench21() -> list[Trajectory]:
@@ -289,14 +457,13 @@ def _report(source: str, out: list, skipped: list) -> None:
 
 
 PARSERS = {
-    "tbench": parse_tbench,
     "tbench21": parse_tbench21,
 }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", choices=[*PARSERS, "all"], default="all")
+    ap.add_argument("--source", choices=[*PARSERS, "all"], default="tbench21")
     args = ap.parse_args()
 
     ensure_dirs()

@@ -2,24 +2,27 @@
 # Project data and generated artifacts
 # -----------------------------------------------------------------------------
 
-# TerminalBench source, normalized, and curated datasets are several GB.
+# Raw, normalized, and curated TerminalBench datasets (~5+ GB).
 /data/
 
-# Reproducible notebook/script results, exports, figures, and workbooks.
+# Reproducible notebook/script outputs, local presentations, and temp files.
 /outputs/
-
-# Local presentation material is not part of the code repository.
 /presentations/
-
-# Temporary build and verification workspaces created by local tools.
-/.codex_tmp/
-/.codex_build/
-.codex-build/
-.codex-finalizer/
 /tmp/
 
-# Common large dataset, checkpoint, and archive formats. Keep these outside Git
-# even if they are accidentally written somewhere other than data/ or outputs/.
+# Keep Final Output - full dataset/ (annotations.jsonl, codebook_v2.md,
+# PROMPT.md, README.md, review.py, selection.json) in Git, excluding only
+# large/local runtime files.
+/Final Output - full dataset/trajectories.jsonl
+/Final Output - full dataset/merged_trajectories.jsonl
+/Final Output - full dataset/index.json
+/Final Output - full dataset/.review.lock
+
+# Transient review submission files.
+candidate.json
+*.tmp.json
+
+# Large binary/archive formats kept outside Git.
 *.parquet
 *.arrow
 *.feather
@@ -53,10 +56,8 @@ venv/
 .ipynb_checkpoints/
 .jupyter_cache/
 
-# Local validation tests are not part of the public research repository.
+# Local validation tests and caches.
 /tests/
-
-# Packaging, test, type-checker, and coverage caches.
 *.egg-info/
 build/
 dist/
@@ -73,8 +74,7 @@ htmlcov/
 
 node_modules/
 
-# OpenCode runtime files. Keep plugins, package manifests, lockfiles, and the
-# shared opencode.jsonc configuration available for version control.
+# OpenCode runtime files (keep plugins, package manifests, lockfiles, and opencode.jsonc).
 /.opencode/.cache/
 /.opencode/cache/
 /.opencode/logs/
@@ -86,16 +86,17 @@ node_modules/
 /.opencode/*.local.json
 /.opencode/*.local.jsonc
 
-# Secrets / local environment config (for example GITHUB_TOKEN).
+# Secrets / local environment config.
 .env
 .env.*
 !.env.example
 
-# Run, download, and backfill logs.
+# Logs.
 *.log
 
-# OS and editor files.
+# OS, editor, and Office/Excel lock files.
 .DS_Store
 Thumbs.db
+~$*
 .idea/
 .vscode/

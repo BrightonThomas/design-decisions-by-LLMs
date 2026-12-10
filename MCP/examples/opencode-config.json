@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "dx": {
+      "type": "local",
+      "command": ["uv", "tool", "run", "--from", "/ABSOLUTE/PATH/TO/MCP", "dx-mcp", "--workspace", "/ABSOLUTE/PATH/TO/PROJECT"],
+      "enabled": true
+    }
+  }
+}

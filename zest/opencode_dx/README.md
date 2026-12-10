@@ -4,9 +4,9 @@ This integration analyzes a **saved OpenCode Desktop session on demand**. It doe
 not capture a live stream. The command reads the complete current session from
 the already-running Desktop service before posting an analysis request, then
 calls the local `dx` MCP server. No separate OpenCode CLI installation is needed.
-The server uses the
-general D1–D8 definitions in `annotations/codebook_v2.md` and returns an HTML
-review with links from every decision to its recorded source steps.
+The model selected in OpenCode applies the D1–D8 definitions in
+`annotations/codebook_v2.md`. The MCP validates the citations and returns
+an HTML review with links to the recorded source steps.
 
 ## Requirements
 
@@ -14,19 +14,25 @@ review with links from every decision to its recorded source steps.
   local MCP servers.
 - The repository's Python environment (`uv sync` installs the `mcp` package).
 - The local OpenCode API client (`npm ci --prefix .opencode` after a fresh clone).
-- Ollama running locally and access to the configured extraction model. The
-  default is `gpt-oss:120b-cloud`; the machine must be signed in to Ollama for
-  that cloud model. The analysis model can differ from the model that created
-  the session.
+- Python on PATH so OpenCode can start the launcher. Set up the Python and
+  OpenCode client dependencies once in the main checkout, not in each worktree.
+- A selected OpenCode model that can call tools and return structured
+  arguments. No Ollama service or separate inference credentials are needed.
 
-The default cloud extractor receives the recorded task text and trajectory,
-including any sensitive content the session contains. Use a local Ollama model
-instead if that information must not leave the machine.
+If the selected model uses a remote provider, the provider receives the
+recorded evidence during annotation. Its usual access and usage limits apply.
 
-Open this repository in OpenCode Desktop after installing dependencies. OpenCode
-loads `opencode.jsonc` and `.opencode/plugins/show-dx.ts` automatically. Check
-`/mcps` in Desktop to confirm that `dx` is connected. Use the normal OpenCode
-workflow for a task and then enter:
+Open this repository or its demo subfolder in OpenCode Desktop. OpenCode loads
+`opencode.jsonc` and `.opencode/plugins/show-dx.ts` automatically. The launcher
+starts the MCP with the main checkout's virtual environment and working
+directory; the plugin uses the same checkout for snapshots. Linked worktrees
+also share that installation, provided they contain the updated configuration
+and plugin files. On a local checkout with uncommitted DX changes, set the
+OpenCode project's workspace startup script to run
+`python "<main checkout>/.opencode/sync-dx-worktree.py"`. It copies just the
+three DX setup files into new worktrees and refuses to overwrite edited files.
+Check `/mcps` to confirm that `dx` is connected. Complete a
+task and then enter:
 
 ```
 /show_dx
@@ -40,11 +46,12 @@ links that short message to its saved snapshot. Instructions apply only while
 that message is the latest committed user request, including tool continuations;
 they do not apply to later coding requests or other sessions.
 
-The OpenCode model calls `dx_analyze_snapshot_file`. Its reply reports decision
-counts, up to ten decision summaries with source steps, and a path to the
-self-contained HTML review. Open that file in a
-browser. Results and snapshots are saved under `outputs/opencode_dx/`, which is
-already excluded from Git.
+The OpenCode model calls `dx_prepare_analysis` to get the codebook and first
+chunk, then `dx_submit_analysis_chunk` to submit each set of annotations. It
+uses the model selected for the session; the MCP makes no inference calls.
+The reply gives the status, counts, up to three decisions with source steps,
+and the path to the HTML review. Snapshots and reports are saved under
+`outputs/opencode_dx/`, which is excluded from Git.
 
 Restart OpenCode Desktop after updating the plugin. Existing long command
 messages are not changed. This is a visual cleanup, not token reduction: the
@@ -52,36 +59,37 @@ model still receives the instructions, and tool activity/results remain visible.
 Earlier DX requests and their replies are excluded from subsequent trajectory
 analysis, including both the old long prompt and the new short message.
 
-Set `DX_OLLAMA_MODEL` before starting OpenCode to choose another Ollama model.
-Set `DX_OLLAMA_URL` to change the Ollama API endpoint (default:
-`http://127.0.0.1:11434/api/generate`). The model must return JSON as directed
-by the prompt; Ollama cloud models do not currently support constrained schema
-output. `DX_OUTPUT_DIR` can relocate snapshots and results, but the OpenCode
+`DX_OUTPUT_DIR` can relocate snapshots and results, but the OpenCode
 plugin and MCP server must receive the same value.
 
 ## Output and limits
 
 Each result contains the normalized recorded trajectory, D1–D8 decisions,
 visibility (`EXPLICIT`, `CONTEXTUAL`), exact evidence excerpts,
-and source message/part IDs. The HTML view has collapsible recorded steps and
-links from decisions to those steps. A repeated analysis of the same recorded
+and source message/part IDs. The HTML review lists decisions in recorded order,
+with category, visibility and links to the relevant steps. The task request,
+evidence, recorded steps, and analysis details can be expanded as needed.
+Partial reports display a warning and keep technical diagnostics under
+**Analysis details**. A repeated analysis of the same recorded
 coding trajectory with the same model and codebook reuses its saved result,
-even if an earlier `/show_dx` exchange is now present in the session.
+even if an earlier `/show_dx` exchange is now present in the session. A cached
+complete analysis can regenerate its HTML without another extractor call.
 
-Long sessions are analyzed in overlapping chunks. The extractor's raw response
-for each successful model call is saved next to the JSON and HTML results under
+Long sessions are analyzed in overlapping chunks. Each submitted annotations
+array is saved next to the JSON and HTML results under
 the Git-ignored `outputs/opencode_dx/results/` directory. Decisions are
 validated individually against exact recorded evidence. An invalid decision is
-listed with its index and error while other valid decisions are kept. Invalid
-JSON or a failed model call still fails its entire chunk. Any such result is
-marked **partial** and must not be treated as complete; only complete results
-are reused from cache. The normalized `thought` field contains
+listed with its index and error while other valid decisions are kept, and the
+report is marked **partial**. A turn that stops before submitting all chunks
+does not produce a finished report. Only complete results are reused from
+cache. The normalized `thought` field contains
 only recorded assistant text or reasoning parts, not hidden internal reasoning.
 The unit of analysis is the whole OpenCode session, so use one session per
 coding task when comparing agents.
 
-The MCP server also works independently of the command. Its tool takes the
-absolute path to a snapshot written under `outputs/opencode_dx/snapshots/`.
+The tools accept snapshots only from `outputs/opencode_dx/snapshots/` (or
+the configured output directory), and require an OpenCode extractor model
+recorded by the plugin.
 
 ## Current codebook
 
@@ -92,8 +100,8 @@ unclear candidates are omitted, not assigned a third visibility label. Evidence
 validation checks exact excerpts and step references; it does not independently
 prove that the model's category interpretation is correct.
 
-The `show-dx-v2` extraction version prevents older cached analyses from being
-reused under the revised rules. Existing results remain unchanged. Restart
+The `show-dx-v3-opencode` extraction version keeps old provider results
+separate from the new workflow. Saved JSON results remain unchanged. Restart
 OpenCode Desktop or reconnect the MCP server after updating its Python code.
 
 ## Local task example
@@ -102,7 +110,5 @@ The multi-source data merger example is in
 `outputs/opencode_dx/example_environment/multi-source-data-merger/`.
 It uses the original Terminal-Bench 2.1 JSON, CSV and Parquet inputs. Its
 `README.md` contains the OpenCode task prompt and local verification instructions.
-The task is deliberately unsolved. Open the repository root in Desktop to keep
-the existing command and MCP configuration available, and use a fresh session
-for the task. The separately stored verifier is excluded from the coding
+Use a fresh session for the task. The separately stored verifier is excluded from the coding
 agent's permitted scope by the task prompt, not by a filesystem security boundary.

@@ -109,9 +109,7 @@ def _save_task_names(names: dict[str, str]) -> None:
 
 def list_entries() -> None:
     """List entries available on the Harbor/GitHub leaderboard (remote —
-    not what's already downloaded locally; there's no local-file lister for
-    this pipeline since output is nested per-entry, unlike fetch_tbench20's
-    flat directory)."""
+    not what's already downloaded locally)."""
     files = harbor.list_submission_files()
     print(f"{len(files)} entries:")
     for f in files:

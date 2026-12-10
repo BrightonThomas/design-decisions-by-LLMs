@@ -1,0 +1,8 @@
+# Merge this table into an existing config; do not replace the entire file.
+# Replace both absolute paths. Use forward slashes for Windows paths.
+# An absolute uv path is preferable if the desktop app cannot find uv on PATH.
+[mcp_servers.dx]
+command = "uv"
+args = ["tool", "run", "--from", "/ABSOLUTE/PATH/TO/MCP", "dx-mcp", "--workspace", "/ABSOLUTE/PATH/TO/PROJECT"]
+startup_timeout_sec = 60
+tool_timeout_sec = 60
