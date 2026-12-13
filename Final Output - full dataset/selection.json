@@ -4,14 +4,14 @@
   "source_mtime_ns": 1796763637345956600,
   "source_sha256": "a8939196360259d9f5cd1b104694d8dc16b0f6c1fc4c4c9387399125c97acfaa",
   "codebook": "codebook_v2.md",
-  "codebook_sha256": "cc9e5184fd1ae64013458aea7732a847b77ff2b288ee98b5e58da777cf18eddd",
-  "output_bytes": 462624204,
-  "output_sha256": "815878b0befb700f7da841fc1d35e21862085a97fd6242132e3530d368d6262d",
+  "codebook_sha256": "2edc8099ca3dfb9181e69935abe099edc4a79740b9d678ef41a9d6d130735e66",
+  "output_bytes": 457663208,
+  "output_sha256": "87d588ecd3f6e488b59e395f389d32eaa73558b31cba42552faa08b54632d0f1",
   "source_trajectories": 8640,
   "source_tasks": 89,
   "unknown_outcome": 1237,
-  "media_all_outcomes": 547,
-  "media_known_outcomes": 387,
+  "media_all_outcomes": 590,
+  "media_known_outcomes": 430,
   "previously_removed_setup_or_listing_only": 4,
   "category_scope_excluded": 172,
   "category_scope_counts": {
@@ -20,18 +20,18 @@
     "video-processing": 48
   },
   "empty_steps_excluded": 0,
-  "included": 6671,
-  "included_tasks": 84,
-  "included_steps": 155998,
-  "resolved": 5173,
-  "unresolved": 1498,
+  "included": 6628,
+  "included_tasks": 83,
+  "included_steps": 154286,
+  "resolved": 5168,
+  "unresolved": 1460,
   "by_harness": {
     "claude-code": 1882,
     "codex": 1146,
-    "cursor-cli": 376,
-    "gemini-cli": 809,
-    "mini-swe-agent": 412,
-    "terminus-2": 2046
+    "cursor-cli": 371,
+    "gemini-cli": 800,
+    "mini-swe-agent": 407,
+    "terminus-2": 2022
   },
   "media_patterns": {
     "image": "(?i:data:image/[a-z0-9.+-]+(?:;[a-z0-9=._-]+)*;base64,)[A-Za-z0-9+/]{16,}|(?:iVBORw0KGgo[A-Za-z0-9+/]{24,}|/9j/[A-Za-z0-9+/]{32,}|R0lGOD[dh][A-Za-z0-9+/]{28,}|UklGR[A-Za-z0-9+/]{6}XRUJQ[A-Za-z0-9+/]{20,})",
@@ -12993,6 +12993,350 @@
       "task": "terminal-bench/make-doom-for-mips",
       "category": "software-engineering",
       "reason": "out_of_scope_game_adjacent_task"
+    },
+    {
+      "trial_id": "tbench21:013b7c43-5548-5593-90b5-bce7b832db93",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:0c62a136-5d86-5e34-b332-5878f4325a29",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:18a17618-6896-5c88-8ebe-0e55f269f0ae",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:1b14688b-fbf1-5005-ba4e-4f9a2b084fb0",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:1c913afe-5178-5e2e-999e-23507e8808a6",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:20059401-fed5-5b6b-ba44-4e176c4efa16",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:240ceaae-6b18-5d5d-a16d-05d2b08ac6e6",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:28277643-988e-5c37-99a0-26cb13c0f9b5",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2ad2d9fc-2743-5ca2-9e94-01a14518478b",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2ad597e9-4da9-5083-a168-207d492eea7d",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2b6121c9-ae07-5326-ac74-f94cfacbd543",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2ca0d1b8-cbd1-5997-83ce-8c101844fe82",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2d1bd0f7-cfb4-5eec-aee0-dd74523e411d",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:2ddd893a-af77-5e15-9876-37289ed9b685",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:3145d471-d599-51d3-8019-b7dcd5fcf7d3",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:31d826a5-0574-5bcf-b7c9-93b0ee89cb60",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:333d8deb-d86b-58db-829e-42a51477cb53",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:37ed8500-4fbb-576b-9a76-acfe51d6403a",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:3c3d8fb3-5c97-545f-b95d-5ecf95872289",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:48d11202-ecd1-5e53-934f-f244ba00feca",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:5ce75137-b07a-5ff9-93aa-bd098c6c1f68",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:6a044bb0-d26d-555e-8754-27138fee3f5b",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:71d920bf-5ca6-5fcf-b9fb-4ec4c0b9370e",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:80a7902a-28f2-5990-a7d3-5578c4aaedda",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:818c319b-7ef3-5467-b7b6-c84e19d73a4a",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:83140349-3f78-54b3-9eaa-83cc4a6c08e9",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:87da4c89-2ed2-50ac-825f-9dd1935240b2",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:8beed99a-3b14-53e6-9b06-15f7df15bcba",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:8e381292-b32f-558f-8ac9-04e7b2b1d165",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:a358c483-1b6a-514c-a4f9-08bfa9d88ded",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:a77eb7c6-44f3-540c-bcdf-76f71c9cc428",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:a7e63ba1-ba46-573e-9bb4-dd6226c30e7d",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:ba113285-c7b3-5135-8ae9-c95b5e5d66e8",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:ba43b51f-2eb9-5fd0-bbfd-32c9faaf9cb2",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:c2284a09-790f-5477-b304-49366d1566dd",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:c2c1c981-d6dc-5ce5-ae16-68093a5a79b8",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:cbd5b1ba-1847-55ef-8111-0191a4aae017",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:cc0a8c6e-539d-5871-8649-2c5295d9bb53",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:cf1aeb85-abc6-52b5-82be-70d2da3809c3",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:e4696472-ecf8-5b47-b355-77338027c874",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:e48d5980-aa46-5bb3-a2b5-55c2c600f6a5",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:f3fc15f4-9aff-59aa-8a52-477c7ee13014",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
+    },
+    {
+      "trial_id": "tbench21:f90c8455-e24c-5481-bc3a-7ffe80aaa116",
+      "task": "terminal-bench/extract-moves-from-video",
+      "reason": "detected_media_payload",
+      "media": [
+        "video_task_excluded"
+      ]
     }
   ],
   "ordering_policy": "Block 1A: 15 gold-set tasks (lightest first); Block 1B: 29 lightest remaining tasks completing >=50% of each of the 8 analysis domains, interleaved round-robin across domains; Block 2: 40 remaining tasks ordered lightest-to-heaviest so heaviest tasks appear last. Within each task, trajectories are ordered by trial_id.",
@@ -13408,21 +13752,13 @@
     {
       "rank": 52,
       "block": "2",
-      "domain": "Data and file processing",
-      "task": "terminal-bench/extract-moves-from-video",
-      "trajectories": 43,
-      "bytes": 4960996
-    },
-    {
-      "rank": 53,
-      "block": "2",
       "domain": "Data science",
       "task": "terminal-bench/reshard-c4-data",
       "trajectories": 84,
       "bytes": 5142508
     },
     {
-      "rank": 54,
+      "rank": 53,
       "block": "2",
       "domain": "Systems and infrastructure",
       "task": "terminal-bench/install-windows-3.11",
@@ -13430,7 +13766,7 @@
       "bytes": 5187265
     },
     {
-      "rank": 55,
+      "rank": 54,
       "block": "2",
       "domain": "Security",
       "task": "terminal-bench/crack-7z-hash",
@@ -13438,7 +13774,7 @@
       "bytes": 5316517
     },
     {
-      "rank": 56,
+      "rank": 55,
       "block": "2",
       "domain": "Systems and infrastructure",
       "task": "terminal-bench/qemu-alpine-ssh",
@@ -13446,7 +13782,7 @@
       "bytes": 5386257
     },
     {
-      "rank": 57,
+      "rank": 56,
       "block": "2",
       "domain": "Security",
       "task": "terminal-bench/fix-code-vulnerability",
@@ -13454,7 +13790,7 @@
       "bytes": 5476145
     },
     {
-      "rank": 58,
+      "rank": 57,
       "block": "2",
       "domain": "Scientific and mathematical computing",
       "task": "terminal-bench/adaptive-rejection-sampler",
@@ -13462,7 +13798,7 @@
       "bytes": 5518553
     },
     {
-      "rank": 59,
+      "rank": 58,
       "block": "2",
       "domain": "Scientific and mathematical computing",
       "task": "terminal-bench/raman-fitting",
@@ -13470,7 +13806,7 @@
       "bytes": 5560899
     },
     {
-      "rank": 60,
+      "rank": 59,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/build-pmars",
@@ -13478,7 +13814,7 @@
       "bytes": 6020966
     },
     {
-      "rank": 61,
+      "rank": 60,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/gpt2-codegolf",
@@ -13486,7 +13822,7 @@
       "bytes": 6133787
     },
     {
-      "rank": 62,
+      "rank": 61,
       "block": "2",
       "domain": "Scientific and mathematical computing",
       "task": "terminal-bench/dna-assembly",
@@ -13494,7 +13830,7 @@
       "bytes": 6154537
     },
     {
-      "rank": 63,
+      "rank": 62,
       "block": "2",
       "domain": "Data and file processing",
       "task": "terminal-bench/db-wal-recovery",
@@ -13502,7 +13838,7 @@
       "bytes": 6191872
     },
     {
-      "rank": 64,
+      "rank": 63,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/cobol-modernization",
@@ -13510,7 +13846,7 @@
       "bytes": 6203137
     },
     {
-      "rank": 65,
+      "rank": 64,
       "block": "2",
       "domain": "Data and file processing",
       "task": "terminal-bench/gcode-to-text",
@@ -13518,7 +13854,7 @@
       "bytes": 6484068
     },
     {
-      "rank": 66,
+      "rank": 65,
       "block": "2",
       "domain": "Scientific and mathematical computing",
       "task": "terminal-bench/largest-eigenval",
@@ -13526,7 +13862,7 @@
       "bytes": 6516614
     },
     {
-      "rank": 67,
+      "rank": 66,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/regex-chess",
@@ -13534,7 +13870,7 @@
       "bytes": 6633506
     },
     {
-      "rank": 68,
+      "rank": 67,
       "block": "2",
       "domain": "Debugging and repair",
       "task": "terminal-bench/overfull-hbox",
@@ -13542,7 +13878,7 @@
       "bytes": 8351050
     },
     {
-      "rank": 69,
+      "rank": 68,
       "block": "2",
       "domain": "Security",
       "task": "terminal-bench/sanitize-git-repo",
@@ -13550,7 +13886,7 @@
       "bytes": 8943284
     },
     {
-      "rank": 70,
+      "rank": 69,
       "block": "2",
       "domain": "Data science",
       "task": "terminal-bench/rstan-to-pystan",
@@ -13558,7 +13894,7 @@
       "bytes": 8964236
     },
     {
-      "rank": 71,
+      "rank": 70,
       "block": "2",
       "domain": "Scientific and mathematical computing",
       "task": "terminal-bench/protein-assembly",
@@ -13566,7 +13902,7 @@
       "bytes": 8986176
     },
     {
-      "rank": 72,
+      "rank": 71,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/build-pov-ray",
@@ -13574,7 +13910,7 @@
       "bytes": 9500418
     },
     {
-      "rank": 73,
+      "rank": 72,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/path-tracing",
@@ -13582,7 +13918,7 @@
       "bytes": 9669347
     },
     {
-      "rank": 74,
+      "rank": 73,
       "block": "2",
       "domain": "Data science",
       "task": "terminal-bench/mcmc-sampling-stan",
@@ -13590,7 +13926,7 @@
       "bytes": 9869469
     },
     {
-      "rank": 75,
+      "rank": 74,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/schemelike-metacircular-eval",
@@ -13598,7 +13934,7 @@
       "bytes": 11085988
     },
     {
-      "rank": 76,
+      "rank": 75,
       "block": "2",
       "domain": "Systems and infrastructure",
       "task": "terminal-bench/compile-compcert",
@@ -13606,7 +13942,7 @@
       "bytes": 11957870
     },
     {
-      "rank": 77,
+      "rank": 76,
       "block": "2",
       "domain": "Systems and infrastructure",
       "task": "terminal-bench/mailman",
@@ -13614,7 +13950,7 @@
       "bytes": 12256187
     },
     {
-      "rank": 78,
+      "rank": 77,
       "block": "2",
       "domain": "Machine learning",
       "task": "terminal-bench/train-fasttext",
@@ -13622,7 +13958,7 @@
       "bytes": 12294676
     },
     {
-      "rank": 79,
+      "rank": 78,
       "block": "2",
       "domain": "Debugging and repair",
       "task": "terminal-bench/build-cython-ext",
@@ -13630,7 +13966,7 @@
       "bytes": 12825576
     },
     {
-      "rank": 80,
+      "rank": 79,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/fix-ocaml-gc",
@@ -13638,7 +13974,7 @@
       "bytes": 14449922
     },
     {
-      "rank": 81,
+      "rank": 80,
       "block": "2",
       "domain": "Machine learning",
       "task": "terminal-bench/caffe-cifar-10",
@@ -13646,7 +13982,7 @@
       "bytes": 16151647
     },
     {
-      "rank": 82,
+      "rank": 81,
       "block": "2",
       "domain": "Data science",
       "task": "terminal-bench/mteb-leaderboard",
@@ -13654,7 +13990,7 @@
       "bytes": 16290173
     },
     {
-      "rank": 83,
+      "rank": 82,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/make-mips-interpreter",
@@ -13662,7 +13998,7 @@
       "bytes": 17779113
     },
     {
-      "rank": 84,
+      "rank": 83,
       "block": "2",
       "domain": "Software engineering",
       "task": "terminal-bench/path-tracing-reverse",
@@ -13739,8 +14075,8 @@
       ]
     },
     "block_2_remaining_half2": {
-      "tasks": 40,
-      "trajectories": 3107,
+      "tasks": 39,
+      "trajectories": 3064,
       "task_list": [
         "terminal-bench/sparql-university",
         "terminal-bench/extract-elf",
@@ -13749,7 +14085,6 @@
         "terminal-bench/torch-pipeline-parallelism",
         "terminal-bench/feal-linear-cryptanalysis",
         "terminal-bench/password-recovery",
-        "terminal-bench/extract-moves-from-video",
         "terminal-bench/reshard-c4-data",
         "terminal-bench/install-windows-3.11",
         "terminal-bench/crack-7z-hash",
@@ -13784,5 +14119,8 @@
         "terminal-bench/path-tracing-reverse"
       ]
     }
+  },
+  "media_task_excluded_counts": {
+    "terminal-bench/extract-moves-from-video": 43
   }
 }

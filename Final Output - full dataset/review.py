@@ -15,6 +15,7 @@ from pathlib import Path
 import statistics
 import sys
 from tempfile import NamedTemporaryFile
+import time
 
 
 FOLDER = Path(__file__).resolve().parent
@@ -34,22 +35,27 @@ def load_json(path: Path):
 
 
 @contextmanager
-def locked(folder: Path):
-    """Protect brief read/append operations, not the time spent reviewing."""
+def locked(folder: Path, timeout: float = 10.0):
+    """Protect brief read/append operations, waiting briefly if another worker holds the lock."""
     with (folder / ".review.lock").open("a+b") as lock:
         if lock.seek(0, os.SEEK_END) == 0:
             lock.write(b"0")
             lock.flush()
-        lock.seek(0)
-        try:
-            if os.name == "nt":
-                import msvcrt
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise ValueError("Another helper operation is running. Try again when it finishes.") from exc
+        deadline = time.monotonic() + timeout
+        while True:
+            lock.seek(0)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as exc:
+                if time.monotonic() >= deadline:
+                    raise ValueError("Another helper operation is running. Try again when it finishes.") from exc
+                time.sleep(0.05)
         try:
             yield
         finally:
@@ -224,8 +230,23 @@ def review_view(item: dict, bounds=None) -> dict:
     }
 
 
-def next_record(folder: Path, entries: dict, ann_state: dict):
-    for rid in entries:
+def filter_entries_by_task(entries: dict, task_filter: str | None) -> dict:
+    if not task_filter:
+        return entries
+    needle = task_filter.strip()
+    matched = {
+        rid: meta
+        for rid, meta in entries.items()
+        if meta.get("task") == needle or meta.get("task", "").split("/")[-1] == needle
+    }
+    if not matched:
+        raise ValueError(f"Unknown task: {task_filter!r}")
+    return matched
+
+
+def next_record(folder: Path, entries: dict, ann_state: dict, task_filter: str | None = None):
+    scoped = filter_entries_by_task(entries, task_filter)
+    for rid in scoped:
         st = ann_state.get(rid)
         if st is None or (not st.get("reviewed") and not st.get("flag")):
             return review_view(read_record(folder, entries, rid))
@@ -317,29 +338,38 @@ def set_flag(folder: Path, entries: dict, ann_state: dict, rid: str, reason: str
     return {"trial_id": rid, "flag": reason}
 
 
-def build_status(entries: dict, ann_state: dict) -> dict:
-    total = len(entries)
-    reviewed = sum(1 for st in ann_state.values() if st.get("reviewed"))
-    flagged = sum(1 for st in ann_state.values() if not st.get("reviewed") and st.get("flag"))
+def build_status(entries: dict, ann_state: dict, task_filter: str | None = None) -> dict:
+    scoped = filter_entries_by_task(entries, task_filter)
+    total = len(scoped)
+    reviewed = sum(1 for rid in scoped if ann_state.get(rid, {}).get("reviewed"))
+    flagged = sum(
+        1 for rid in scoped
+        if not ann_state.get(rid, {}).get("reviewed") and ann_state.get(rid, {}).get("flag")
+    )
     pending = total - reviewed - flagged
-    return {
+    out = {
         "total": total,
         "reviewed": reviewed,
         "flagged": flagged,
         "pending": pending,
     }
+    if task_filter:
+        out["task"] = task_filter
+    return out
 
 
-def build_summary(entries: dict, ann_state: dict) -> dict:
-    status = build_status(entries, ann_state)
+def build_summary(entries: dict, ann_state: dict, task_filter: str | None = None) -> dict:
+    scoped = filter_entries_by_task(entries, task_filter)
+    status = build_status(entries, ann_state, task_filter=task_filter)
     cats = Counter()
     vis = Counter()
     by_harness = defaultdict(Counter)
     per_traj = []
-    for rid, st in ann_state.items():
-        if not st.get("reviewed"):
+    for rid in scoped:
+        st = ann_state.get(rid)
+        if not st or not st.get("reviewed"):
             continue
-        harness = st.get("harness") or entries[rid].get("harness") or "unknown"
+        harness = st.get("harness") or scoped[rid].get("harness") or "unknown"
         n = 0
         for events in st.get("decisions", {}).values():
             for ev in events:
@@ -394,6 +424,30 @@ def merge_dataset(folder: Path, entries: dict, ann_state: dict, output_path: Pat
     return {"output": str(output_path), "written": written, "reviewed": reviewed}
 
 
+def build_tasks(entries: dict, ann_state: dict, pending_only: bool = False) -> list[dict]:
+    order = []
+    counts = defaultdict(lambda: [0, 0, 0])  # total, reviewed, flagged
+    for rid, meta in entries.items():
+        slug = meta.get("task", "").split("/")[-1]
+        if slug not in counts:
+            order.append(slug)
+        c = counts[slug]
+        c[0] += 1
+        st = ann_state.get(rid)
+        if st and st.get("reviewed"):
+            c[1] += 1
+        elif st and st.get("flag"):
+            c[2] += 1
+    rows = []
+    for slug in order:
+        tot, rev, flg = counts[slug]
+        pend = tot - rev - flg
+        if pending_only and pend == 0:
+            continue
+        rows.append({"task": slug, "total": tot, "reviewed": rev, "flagged": flg, "pending": pend})
+    return rows
+
+
 def emit(obj) -> None:
     sys.stdout.write(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
 
@@ -402,10 +456,19 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Terminal-Bench 2.1 annotation helper")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("status", help="Show review progress counts")
-    sub.add_parser("summary", help="Show taxonomy and visibility summary across reviewed trajectories")
+    p_status = sub.add_parser("status", help="Show review progress counts")
+    p_status.add_argument("--task", help="Filter progress to a single task slug or full name")
+
+    p_summary = sub.add_parser("summary", help="Show taxonomy and visibility summary across reviewed trajectories")
+    p_summary.add_argument("--task", help="Filter summary to a single task slug or full name")
+
+    p_tasks = sub.add_parser("tasks", help="List per-task progress counts in queue order")
+    p_tasks.add_argument("--pending", action="store_true", help="Show only tasks with pending trajectories")
+
     sub.add_parser("reindex", help="Rebuild index.json from trajectories.jsonl")
-    sub.add_parser("next", help="Print the next unreviewed trajectory")
+
+    p_next = sub.add_parser("next", help="Print the next unreviewed trajectory")
+    p_next.add_argument("--task", help="Restrict to a single task slug or full name")
 
     p_get = sub.add_parser("get", help="Print a trajectory by trial_id")
     p_get.add_argument("trial_id")
@@ -416,11 +479,13 @@ def main(argv=None) -> int:
     src_grp.add_argument("--stdin", action="store_true")
     src_grp.add_argument("--file", type=Path)
     p_save.add_argument("--next", action="store_true", dest="show_next")
+    p_save.add_argument("--task", help="When used with --next, return the next pending trajectory in this task")
 
     p_flag = sub.add_parser("flag", help="Flag an unreadable trajectory")
     p_flag.add_argument("trial_id")
     p_flag.add_argument("reason")
     p_flag.add_argument("--next", action="store_true", dest="show_next")
+    p_flag.add_argument("--task", help="When used with --next, return the next pending trajectory in this task")
 
     p_unflag = sub.add_parser("unflag", help="Clear a flag on a trajectory")
     p_unflag.add_argument("trial_id")
@@ -441,12 +506,14 @@ def main(argv=None) -> int:
         ann_state = load_annotations(folder, entries)
 
         if args.cmd == "status":
-            emit(build_status(entries, ann_state))
+            emit(build_status(entries, ann_state, task_filter=args.task))
         elif args.cmd == "summary":
-            emit(build_summary(entries, ann_state))
+            emit(build_summary(entries, ann_state, task_filter=args.task))
+        elif args.cmd == "tasks":
+            emit(build_tasks(entries, ann_state, pending_only=args.pending))
         elif args.cmd == "next":
-            rec = next_record(folder, entries, ann_state)
-            emit(rec if rec is not None else {"done": True, **build_status(entries, ann_state)})
+            rec = next_record(folder, entries, ann_state, task_filter=args.task)
+            emit(rec if rec is not None else {"done": True, **build_status(entries, ann_state, task_filter=args.task)})
         elif args.cmd == "get":
             bounds = tuple(args.steps) if args.steps else None
             emit(review_view(read_record(folder, entries, args.trial_id), bounds=bounds))
@@ -455,12 +522,12 @@ def main(argv=None) -> int:
             candidate = json.loads(raw_text)
             res = save_review(folder, entries, ann_state, candidate)
             if args.show_next:
-                res["next"] = next_record(folder, entries, ann_state)
+                res["next"] = next_record(folder, entries, ann_state, task_filter=args.task)
             emit(res)
         elif args.cmd == "flag":
             res = set_flag(folder, entries, ann_state, args.trial_id, args.reason)
             if args.show_next:
-                res["next"] = next_record(folder, entries, ann_state)
+                res["next"] = next_record(folder, entries, ann_state, task_filter=args.task)
             emit(res)
         elif args.cmd == "unflag":
             emit(set_flag(folder, entries, ann_state, args.trial_id, None))

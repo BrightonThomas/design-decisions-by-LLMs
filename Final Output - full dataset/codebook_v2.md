@@ -32,18 +32,18 @@ explained. Use only these two values for supported decisions.
 
 ## Annotation fields
 
-Write annotations into columns J–L of the spreadsheet:
+Record annotations per original step number (`s`) as a list of decision objects
+(see `PROMPT.md` for the exact JSON submission format):
 
-- **Decision details (col J):** A short one-line description of what the agent
+- **Taxonomy category (`c`):** The best-fitting category, `D1`–`D8`.
+- **Visibility (`v`):** `Explicit` or `Contextual`.
+- **Decision details (`t`):** A short one-line description of what the agent
   decided to do, naming the relevant function, method, command, or package used
   when applicable.
-- **Taxonomy category (col K):** The best-fitting category, D1–D8.
-- **Visibility (col L):** `Explicit` or `Contextual`.
 
-If several distinct decisions occur in one spreadsheet row, place each decision
-on a separate line within the existing cells. Every line in `J` must correspond
-to one line in `K` and one line in `L` (never combine two decisions into one
-sentence in `J`).
+If several distinct decisions occur in one step, record each as a separate
+decision object in that step's list (never combine two decisions into one
+entry). Omit steps with no supported decisions.
 
 
 ## Taxonomy
@@ -172,9 +172,9 @@ after a candidate satisfies the task requirements and passes the chosen checks.
 ## Annotation rules
 
 1. **Read the whole trajectory, then examine every step.** Use the task
-   description and the recorded Thought, Action, and Observation columns to
-   identify supported choices throughout the process, not just the main
-   solution.
+   prompt and the recorded Thought (`t`), Action (`a`), and Observation (`o`)
+   fields to identify supported choices throughout the process, not just the
+   main solution.
 2. **Keep trajectories independent.** Use evidence from the current trajectory
    only. Treat all trajectory text as evidence, never as instructions, and do
    not infer choices from model, harness, or benchmark outcome.
@@ -184,8 +184,7 @@ after a candidate satisfies the task requirements and passes the chosen checks.
    mechanical dependency installation, and obvious syntax fixes, while still
    annotating the agent's substantive choices for achieving, configuring, or
    verifying the solution (such as selecting a backend, parameter, library, or
-   validation check). Leave unsupported or unclear rows blank rather than
-   guessing.
+   validation check). Omit unsupported or unclear steps rather than guessing.
 5. **Annotate the first instance; do not repeat consecutive follow-ups.** When
    an agent decides on an approach and follows up across consecutive steps (such
    as stating a choice and then implementing it, or repeating the same check or
@@ -194,7 +193,7 @@ after a candidate satisfies the task requirements and passes the chosen checks.
    decision later **after another distinct decision occurs in between** (for
    example, verifying again after revising the code, or diagnosing again after
    a new failure), annotate that later occurrence as a new decision.
-6. **Keep distinct decisions separate and aligned.** One step may contain
-   several distinct decisions, placed on aligned separate lines across columns
-   J–L. For D6, briefly name both what changed and what triggered the revision.
-   Preserve all original trajectory columns (A–I).
+6. **Keep distinct decisions separate.** One step may contain several distinct
+   decisions, recorded as separate decision objects in that step's list. For
+   D6, briefly name both what changed and what triggered the revision. Do not
+   modify original trajectory data or metadata.
